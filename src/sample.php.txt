@@ -1,0 +1,145 @@
+<?php
+define('DB_SERVER','my-db.ciacxm9yjsq6.us-east-1.rds.amazonaws.com');
+define('DB_USERNAME','admin');
+define('DB_PASSWORD', 'Amenall40.');
+define('DB_DATABASE','db1');
+
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+/* ---------------- Functions ---------------- */
+function AddEmployee($connection, $name, $address) {
+   $n = mysqli_real_escape_string($connection, $name);
+   $a = mysqli_real_escape_string($connection, $address);
+
+   $query = "INSERT INTO Employes (Name, Address) VALUES ('$n', '$a')";
+   if(!mysqli_query($connection, $query)) {
+       echo("<p>Error adding employee data: " . mysqli_error($connection) . "</p>");
+   }
+}
+
+function VerifyEmployesTable($connection, $dbName) {
+  if(!TableExists("Employes", $connection, $dbName)) {
+     $query = "CREATE TABLE Employes (
+                 ID int(11) NOT NULL AUTO_INCREMENT,
+                 Name varchar(100) DEFAULT NULL,
+                 Address varchar(200) DEFAULT NULL,
+                 PRIMARY KEY (ID)
+               ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4";
+     if(!mysqli_query($connection, $query)) {
+         echo("<p>Error creating table: " . mysqli_error($connection) . "</p>");
+     }
+  }
+}
+
+function TableExists($tableName, $connection, $dbName) {
+  $t = mysqli_real_escape_string($connection, $tableName);
+  $d = mysqli_real_escape_string($connection, $dbName);
+
+  $checktable = mysqli_query($connection,
+     "SELECT TABLE_NAME FROM information_schema.TABLES
+      WHERE TABLE_NAME = '$t' AND TABLE_SCHEMA = '$d'");
+  return mysqli_num_rows($checktable) > 0;
+}
+mysqli_set_charset($connection, 'utf8mb4');
+
+/* Ensure Employees table exists */
+VerifyEmployesTable($connection, DB_DATABASE);
+
+/* If input fields are populated, add a row to the Employees table */
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $employee_name = trim($_POST['Name'] ?? '');
+    $employee_address = trim($_POST['Address'] ?? '');
+
+    if ($employee_name !== "" && $employee_address !== "") {
+        AddEmployee($connection, $employee_name, $employee_address);
+        header("Location: " . $_SERVER['PHP_SELF']); // Prevent duplicate submission
+        exit;
+    }
+}
+?>
+
+<html>
+<head>
+<style>
+      body { background-color: #F7A440; }
+      h1, h3 { text-align: center; }
+      h2 { text-align: center; color: #fff; }
+      table { border-collapse: collapse; width: 100%; }
+      th { text-align: center; padding: 25px; }
+      td { font-weight: bold; text-align: left; padding: 11px; }
+      input[type="text"] { padding: 10px; border-radius: 10px; }
+      input[type="submit"] {
+        padding: 10px; border-radius: 30px; width: 90%;
+        background-color: #77ACF1; border-color: #fff;
+        text-transform: uppercase;
+      }
+      tr:nth-child(even) { background-color: #61B15A; }
+</style>
+</head>
+<body>
+<div>
+  <h1>AWS Project II</h1>
+  <h2>
+    A dynamic website where the customers can enter their details,
+    which will be stored in a database.
+  </h2>
+</div>
+
+<!-- Input form -->
+<form action="<?php echo $_SERVER['PHP_SELF']; ?>" method="POST">
+  <table border="0">
+    <tr>
+      <td>Name</td>
+      <td>Address</td>
+    </tr>
+    <tr>
+      <td><input type="text" name="Name" maxlength="100" size="30" required></td>
+      <td><input type="text" name="Address" maxlength="200" size="60" required></td>
+      <td><input type="submit" value="Add Data"></td>
+    </tr>
+  </table>
+</form>
+
+<!-- Display table data -->
+<div><h3>Customer Details</h3></div>
+<table border="1" cellpadding="2" cellspacing="2">
+  <tr>
+    <td>ID</td>
+    <td>Name</td>
+    <td>Address</td>
+  </tr>
+
+<?php
+$result = mysqli_query($connection, "SELECT ID, Name, Address FROM Employes");
+
+if (!$result) {
+    echo "<tr><td colspan='3'>Error running SELECT query: " . mysqli_error($connection) . "</td></tr>";
+} else {
+    if (mysqli_num_rows($result) === 0) {
+        echo "<tr><td colspan='3'>No records found.</td></tr>";
+    } else {
+        while ($row = mysqli_fetch_assoc($result)) {
+            echo "<tr>";
+            echo "<td>" . htmlspecialchars($row['ID']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['Name']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['Address']) . "</td>";
+            echo "</tr>";
+        }
+    }
+}
+mysqli_free_result($result);
+mysqli_close($connection);
+?>
+</table>
+</body>
+</html>
+
+
+/* ---------------- Connect to MySQL ---------------- */
+$connection = mysqli_connect(DB_SERVER, DB_USERNAME, DB_PASSWORD, DB_DATABASE);
+
+if (mysqli_connect_errno()) {
+    die("Failed to connect to MySQL: " . mysqli_connect_error());
+} else {
+    //echo "Connected to database successfully!";

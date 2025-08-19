@@ -1,0 +1,15 @@
+SHOW DATABASES;
+
+CREATE DATABASE db1;
+
+Use db1;
+
+CREATE TABLE Employes(ID INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(50), Address VARCHAR(100));
+
+INSERT INTO Employes VALUES('Banu','Tiruvanmiyur'), ('Lokesh', 'Adyar');
+
+SELECT * FROM Employes;
+
+
+
+
